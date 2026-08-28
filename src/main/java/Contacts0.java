@@ -108,11 +108,7 @@ public class Contacts0 {
                         + String.format("\tExample: %1$s", "help"));
                 break;
             case "exit":
-                for (String m1 : new String[]{"Exiting Contacts... Good bye!",
-                        "===================================================",
-                        "==================================================="}) {
-                    System.out.println("|| " + m1);
-                }
+                showFarewellMessage();
                 System.exit(0);
                 // Fallthrough
             default:
@@ -147,6 +143,12 @@ public class Contacts0 {
         System.out.println("|| ===================================================");
         System.out.println("|| Contacts - Version " + versionTag);
         System.out.println("|| Welcome to Contacts!");
+        System.out.println("|| ===================================================");
+    }
+
+    private static void showFarewellMessage() {
+        System.out.println("|| Exiting Contacts... Good bye!");
+        System.out.println("|| ===================================================");
         System.out.println("|| ===================================================");
     }
 }
