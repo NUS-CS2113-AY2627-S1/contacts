@@ -94,51 +94,14 @@ public class Contacts0 {
             final String commandArgs = commandTypeAndParams[COMMAND_INDEX_ARGS];
             switch (commandType) {
             case COMMAND_ADD_WORD:
-                String[] decodeResult = null;
-                final String matchAnyPersonDataPrefix = PERSON_DATA_PREFIX_PHONE + '|' + PERSON_DATA_PREFIX_EMAIL;
-                final String[] splitArgs = commandArgs.trim().split(matchAnyPersonDataPrefix);
-                if (splitArgs.length == PERSON_DATA_COUNT // 3 arguments
-                        && !splitArgs[0].isEmpty() // non-empty arguments
-                        && !splitArgs[1].isEmpty()
-                        && !splitArgs[2].isEmpty()) {
-                    final String[] person1 = new String[PERSON_DATA_COUNT];
-                    final int indexOfPhonePrefix = commandArgs.indexOf(PERSON_DATA_PREFIX_PHONE);
-                    final int indexOfEmailPrefix = commandArgs.indexOf(PERSON_DATA_PREFIX_EMAIL);
-                    // name is leading substring up to first data prefix symbol
-                    int indexOfFirstPrefix = Math.min(indexOfEmailPrefix, indexOfPhonePrefix);
-                    person1[PERSON_DATA_INDEX_NAME] = commandArgs.substring(0, indexOfFirstPrefix).trim();
-                    String result;
-                    if (indexOfPhonePrefix > indexOfEmailPrefix) {
-                        result = commandArgs.substring(indexOfPhonePrefix, commandArgs.length()).trim()
-                                .replace(PERSON_DATA_PREFIX_PHONE, "");
-                    } else {
-                        result = commandArgs.substring(indexOfPhonePrefix, indexOfEmailPrefix).trim()
-                                .replace(PERSON_DATA_PREFIX_PHONE, "");
-                    }
-                    person1[PERSON_DATA_INDEX_PHONE] = result;
-                    String result1;
-                    // email is last arg, target is from prefix to end of string
-                    if (indexOfEmailPrefix > indexOfPhonePrefix) {
-                        result1 = commandArgs.substring(indexOfEmailPrefix, commandArgs.length()).trim()
-                                .replace(PERSON_DATA_PREFIX_EMAIL, "");
-                    } else {
-                        result1 = commandArgs.substring(indexOfEmailPrefix, indexOfPhonePrefix).trim()
-                                .replace(PERSON_DATA_PREFIX_EMAIL, "");
-                    }
-                    person1[PERSON_DATA_INDEX_EMAIL] = result1;
-                    decodeResult = !person1[PERSON_DATA_INDEX_NAME].isEmpty()
-                            && !person1[PERSON_DATA_INDEX_PHONE].isEmpty()
-                            && !person1[PERSON_DATA_INDEX_EMAIL].isEmpty()
-                            && person1[PERSON_DATA_INDEX_EMAIL].contains(EMAIL_REQUIRED_SYMBOL) ? person1 : null;
-                }
+                final String[] decodeResult = decodePersonFromString(commandArgs);
                 if (decodeResult == null) {
                     feedback = getMessageForInvalidCommandInput(COMMAND_ADD_WORD, getUsageInfoForAddCommand());
                     break;
                 }
                 list[count] = decodeResult;
                 count++;
-                feedback = String.format(MESSAGE_PERSON_ADDED, decodeResult[PERSON_DATA_INDEX_NAME],
-                        decodeResult[PERSON_DATA_INDEX_PHONE], decodeResult[PERSON_DATA_INDEX_EMAIL]);
+                feedback = getMessageForSuccessfulAddPerson(decodeResult);
                 break;
             case COMMAND_LIST_WORD:
                 String[][] toBeDisplayed = list;
@@ -173,6 +136,80 @@ public class Contacts0 {
             }
             showResultToUser(feedback);
         }
+    }
+
+    /* ==================== Person decoding ==================== */
+
+    /**
+     * Decodes a person from the arguments of an add command.
+     *
+     * @return the decoded person, or null if the arguments are not a valid person
+     */
+    private static String[] decodePersonFromString(String encoded) {
+        if (!isPersonDataExtractableFrom(encoded)) {
+            return null;
+        }
+        final String[] person = new String[PERSON_DATA_COUNT];
+        person[PERSON_DATA_INDEX_NAME] = extractNameFromPersonString(encoded);
+        person[PERSON_DATA_INDEX_PHONE] = extractPhoneFromPersonString(encoded);
+        person[PERSON_DATA_INDEX_EMAIL] = extractEmailFromPersonString(encoded);
+        return isPersonDataValid(person) ? person : null;
+    }
+
+    /** Returns true if the string splits into exactly one non-empty value per person detail. */
+    private static boolean isPersonDataExtractableFrom(String encoded) {
+        final String matchAnyPersonDataPrefix = PERSON_DATA_PREFIX_PHONE + '|' + PERSON_DATA_PREFIX_EMAIL;
+        final String[] splitArgs = encoded.trim().split(matchAnyPersonDataPrefix);
+        if (splitArgs.length != PERSON_DATA_COUNT) {
+            return false;
+        }
+        for (String arg : splitArgs) {
+            if (arg.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The name is the leading substring up to the first data prefix. */
+    private static String extractNameFromPersonString(String encoded) {
+        final int indexOfFirstPrefix = Math.min(indexOfEmailPrefix(encoded), indexOfPhonePrefix(encoded));
+        return encoded.substring(0, indexOfFirstPrefix).trim();
+    }
+
+    private static String extractPhoneFromPersonString(String encoded) {
+        return extractValueAfterPrefix(encoded, PERSON_DATA_PREFIX_PHONE,
+                indexOfPhonePrefix(encoded), indexOfEmailPrefix(encoded));
+    }
+
+    private static String extractEmailFromPersonString(String encoded) {
+        return extractValueAfterPrefix(encoded, PERSON_DATA_PREFIX_EMAIL,
+                indexOfEmailPrefix(encoded), indexOfPhonePrefix(encoded));
+    }
+
+    /**
+     * Extracts the value that follows {@code prefix}: it runs to the end of the string if this
+     * detail is the last one, otherwise it stops where the other detail's prefix begins.
+     */
+    private static String extractValueAfterPrefix(String encoded, String prefix,
+                                                  int indexOfPrefix, int indexOfOtherPrefix) {
+        final int endOfValue = indexOfPrefix > indexOfOtherPrefix ? encoded.length() : indexOfOtherPrefix;
+        return encoded.substring(indexOfPrefix, endOfValue).trim().replace(prefix, "");
+    }
+
+    private static int indexOfPhonePrefix(String encoded) {
+        return encoded.indexOf(PERSON_DATA_PREFIX_PHONE);
+    }
+
+    private static int indexOfEmailPrefix(String encoded) {
+        return encoded.indexOf(PERSON_DATA_PREFIX_EMAIL);
+    }
+
+    private static boolean isPersonDataValid(String[] person) {
+        return !person[PERSON_DATA_INDEX_NAME].isEmpty()
+                && !person[PERSON_DATA_INDEX_PHONE].isEmpty()
+                && !person[PERSON_DATA_INDEX_EMAIL].isEmpty()
+                && person[PERSON_DATA_INDEX_EMAIL].contains(EMAIL_REQUIRED_SYMBOL);
     }
 
     /* ==================== User interaction ==================== */
@@ -214,6 +251,13 @@ public class Contacts0 {
 
     private static String getMessageForInvalidCommandInput(String commandWord, String correctUsageInfo) {
         return String.format(MESSAGE_INVALID_COMMAND_FORMAT, commandWord, correctUsageInfo);
+    }
+
+    private static String getMessageForSuccessfulAddPerson(String[] person) {
+        return String.format(MESSAGE_PERSON_ADDED,
+                person[PERSON_DATA_INDEX_NAME],
+                person[PERSON_DATA_INDEX_PHONE],
+                person[PERSON_DATA_INDEX_EMAIL]);
     }
 
     /** Usage info shown by the help command. */
