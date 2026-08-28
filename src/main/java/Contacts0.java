@@ -77,24 +77,15 @@ public class Contacts0 {
     /* ==================== Program state ==================== */
 
     private static final int MAX_PERSONS = 100;
+    private static final Scanner SCANNER = new Scanner(System.in);
 
     public static void main(String[] args) {
-        final Scanner SCANNER = new Scanner(System.in);
-        System.out.println(LINE_PREFIX + DIVIDER);
-        System.out.println(LINE_PREFIX + DIVIDER);
-        System.out.println(LINE_PREFIX + MESSAGE_VERSION);
-        System.out.println(LINE_PREFIX + MESSAGE_WELCOME);
-        System.out.println(LINE_PREFIX + DIVIDER);
+        showWelcomeMessage();
         String[][] list = new String[MAX_PERSONS][PERSON_DATA_COUNT];
         int count = 0;
         while (true) {
-            System.out.print(LINE_PREFIX + MESSAGE_ENTER_COMMAND);
-            String inputLine = SCANNER.nextLine();
-            while (inputLine.trim().isEmpty() || inputLine.trim().startsWith(COMMENT_LINE_MARKER)) {
-                inputLine = SCANNER.nextLine();
-            }
-            String userCommand = inputLine;
-            System.out.println(LINE_PREFIX + String.format(MESSAGE_COMMAND_ENTERED, userCommand));
+            String userCommand = getUserInput();
+            echoUserCommand(userCommand);
             String feedback;
             final String[] split = userCommand.trim().split(WHITESPACE_REGEX, COMMAND_WORD_AND_ARGS_COUNT);
             final String[] commandTypeAndParams =
@@ -164,7 +155,7 @@ public class Contacts0 {
                             .append(LS);
                 }
                 String listAsString = messageAccumulator.toString();
-                System.out.println(LINE_PREFIX + listAsString);
+                showToUser(listAsString);
                 feedback = String.format(MESSAGE_PERSONS_FOUND, count);
                 break;
             case COMMAND_CLEAR_WORD:
@@ -186,9 +177,7 @@ public class Contacts0 {
                         + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE);
                 break;
             case COMMAND_EXIT_WORD:
-                for (String m1 : new String[]{MESSAGE_GOODBYE, DIVIDER, DIVIDER}) {
-                    System.out.println(LINE_PREFIX + m1);
-                }
+                showToUser(MESSAGE_GOODBYE, DIVIDER, DIVIDER);
                 System.exit(0);
                 // Fallthrough
             default:
@@ -209,9 +198,42 @@ public class Contacts0 {
                         + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE));
                 break;
             }
-            for (String m : new String[]{feedback, DIVIDER}) {
-                System.out.println(LINE_PREFIX + m);
-            }
+            showResultToUser(feedback);
+        }
+    }
+
+    /* ==================== User interaction ==================== */
+
+    private static void showWelcomeMessage() {
+        showToUser(DIVIDER, DIVIDER, MESSAGE_VERSION, MESSAGE_WELCOME, DIVIDER);
+    }
+
+    /** Reads a command from the user, skipping blank lines and comment lines. */
+    private static String getUserInput() {
+        System.out.print(LINE_PREFIX + MESSAGE_ENTER_COMMAND);
+        String inputLine = SCANNER.nextLine();
+        while (isIgnorableInputLine(inputLine)) {
+            inputLine = SCANNER.nextLine();
+        }
+        return inputLine;
+    }
+
+    private static boolean isIgnorableInputLine(String inputLine) {
+        final String trimmedLine = inputLine.trim();
+        return trimmedLine.isEmpty() || trimmedLine.startsWith(COMMENT_LINE_MARKER);
+    }
+
+    private static void echoUserCommand(String userCommand) {
+        showToUser(String.format(MESSAGE_COMMAND_ENTERED, userCommand));
+    }
+
+    private static void showResultToUser(String feedback) {
+        showToUser(feedback, DIVIDER);
+    }
+
+    private static void showToUser(String... messages) {
+        for (String message : messages) {
+            System.out.println(LINE_PREFIX + message);
         }
     }
 }
