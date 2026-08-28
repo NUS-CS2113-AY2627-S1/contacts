@@ -1,147 +1,216 @@
 import java.util.Scanner;
 
-
 public class Contacts0 {
+
+    /* ==================== Display formatting ==================== */
+
+    private static final String LINE_PREFIX = "|| ";
+    private static final String LS = System.lineSeparator() + LINE_PREFIX;
+    private static final String DIVIDER = "===================================================";
+
+    /* ==================== User visible messages ==================== */
+
+    private static final String MESSAGE_VERSION = "Contacts - Version 0.0";
+    private static final String MESSAGE_WELCOME = "Welcome to Contacts!";
+    private static final String MESSAGE_GOODBYE = "Exiting Contacts... Good bye!";
+    private static final String MESSAGE_ENTER_COMMAND = "Enter command: ";
+    private static final String MESSAGE_COMMAND_ENTERED = "[Command entered:%1$s]";
+    private static final String MESSAGE_INVALID_COMMAND_FORMAT = "Invalid command format: %1$s " + LS + "%2$s";
+    private static final String MESSAGE_PERSON_ADDED = "New person added: %1$s, Phone: %2$s, Email: %3$s";
+    private static final String MESSAGE_CONTACTS_CLEARED = "Contacts have been cleared!";
+    private static final String MESSAGE_PERSONS_FOUND = "%1$d persons found!";
+    private static final String MESSAGE_DISPLAY_PERSON = "%1$s  Phone Number: %2$s  Email: %3$s";
+    private static final String MESSAGE_DISPLAY_LIST_INDEX = "%1$d. ";
+
+    private static final String MESSAGE_USAGE_DESCRIPTION = "%1$s: %2$s";
+    private static final String MESSAGE_USAGE_PARAMETERS = "\tParameters: %1$s";
+    private static final String MESSAGE_USAGE_EXAMPLE = "\tExample: %1$s";
+
+    /* ==================== Command words and their usage info ==================== */
+
+    private static final String COMMAND_ADD_WORD = "add";
+    private static final String COMMAND_ADD_DESC = "Adds a person to contacts.";
+    private static final String COMMAND_ADD_PARAMETERS = "NAME p/PHONE_NUMBER e/EMAIL";
+    private static final String COMMAND_ADD_EXAMPLE = COMMAND_ADD_WORD + " John Doe p/98765432 e/johnd@gmail.com";
+
+    private static final String COMMAND_FIND_WORD = "find";
+    private static final String COMMAND_FIND_DESC = "Finds all persons whose names contain any of the specified "
+            + "keywords (case-sensitive) and displays them as a list with index numbers.";
+    private static final String COMMAND_FIND_PARAMETERS = "KEYWORD [MORE_KEYWORDS]";
+    private static final String COMMAND_FIND_EXAMPLE = COMMAND_FIND_WORD + " alice bob charlie";
+
+    private static final String COMMAND_LIST_WORD = "list";
+    private static final String COMMAND_LIST_DESC = "Displays all persons as a list with index numbers.";
+    private static final String COMMAND_LIST_EXAMPLE = COMMAND_LIST_WORD;
+
+    private static final String COMMAND_CLEAR_WORD = "clear";
+    private static final String COMMAND_CLEAR_DESC = "Clears all contacts.";
+    private static final String COMMAND_CLEAR_EXAMPLE = COMMAND_CLEAR_WORD;
+
+    private static final String COMMAND_EXIT_WORD = "exit";
+    private static final String COMMAND_EXIT_DESC = "Exits the program.";
+    private static final String COMMAND_EXIT_EXAMPLE = COMMAND_EXIT_WORD;
+
+    private static final String COMMAND_HELP_WORD = "help";
+    private static final String COMMAND_HELP_DESC = "Shows program usage instructions.";
+    private static final String COMMAND_HELP_EXAMPLE = COMMAND_HELP_WORD;
+
+    /* ==================== Person encoding ==================== */
+
+    private static final String PERSON_DATA_PREFIX_PHONE = "p/";
+    private static final String PERSON_DATA_PREFIX_EMAIL = "e/";
+    private static final String EMAIL_REQUIRED_SYMBOL = "@";
+
+    private static final int PERSON_DATA_COUNT = 3;
+    private static final int PERSON_DATA_INDEX_NAME = 0;
+    private static final int PERSON_DATA_INDEX_PHONE = 1;
+    private static final int PERSON_DATA_INDEX_EMAIL = 2;
+
+    /* ==================== Input parsing ==================== */
+
+    private static final String COMMENT_LINE_MARKER = "#";
+    private static final String WHITESPACE_REGEX = "\\s+";
+    private static final int COMMAND_WORD_AND_ARGS_COUNT = 2;
+    private static final int COMMAND_INDEX_WORD = 0;
+    private static final int COMMAND_INDEX_ARGS = 1;
+
+    /* ==================== Program state ==================== */
+
+    private static final int MAX_PERSONS = 100;
 
     public static void main(String[] args) {
         final Scanner SCANNER = new Scanner(System.in);
-        System.out.println("|| ===================================================");
-        System.out.println("|| ===================================================");
-        System.out.println("|| Contacts - Version 0.0");
-        System.out.println("|| Welcome to Contacts!");
-        System.out.println("|| ===================================================");
-        String[][] list = new String[100][3];
+        System.out.println(LINE_PREFIX + DIVIDER);
+        System.out.println(LINE_PREFIX + DIVIDER);
+        System.out.println(LINE_PREFIX + MESSAGE_VERSION);
+        System.out.println(LINE_PREFIX + MESSAGE_WELCOME);
+        System.out.println(LINE_PREFIX + DIVIDER);
+        String[][] list = new String[MAX_PERSONS][PERSON_DATA_COUNT];
         int count = 0;
         while (true) {
-            System.out.print("|| " + "Enter command: ");
+            System.out.print(LINE_PREFIX + MESSAGE_ENTER_COMMAND);
             String inputLine = SCANNER.nextLine();
-            while (inputLine.trim().isEmpty() || inputLine.trim().charAt(0) == '#') {
+            while (inputLine.trim().isEmpty() || inputLine.trim().startsWith(COMMENT_LINE_MARKER)) {
                 inputLine = SCANNER.nextLine();
             }
             String userCommand = inputLine;
-            System.out.println("|| [Command entered:" + userCommand + "]");
+            System.out.println(LINE_PREFIX + String.format(MESSAGE_COMMAND_ENTERED, userCommand));
             String feedback;
-            final String[] split = userCommand.trim().split("\\s+", 2);
-            final String[] commandTypeAndParams = split.length == 2 ? split : new String[]{split[0], ""};
-            final String commandType = commandTypeAndParams[0];
-            final String commandArgs = commandTypeAndParams[1];
+            final String[] split = userCommand.trim().split(WHITESPACE_REGEX, COMMAND_WORD_AND_ARGS_COUNT);
+            final String[] commandTypeAndParams =
+                    split.length == COMMAND_WORD_AND_ARGS_COUNT ? split : new String[]{split[COMMAND_INDEX_WORD], ""};
+            final String commandType = commandTypeAndParams[COMMAND_INDEX_WORD];
+            final String commandArgs = commandTypeAndParams[COMMAND_INDEX_ARGS];
             switch (commandType) {
-            case "add":
+            case COMMAND_ADD_WORD:
                 String[] decodeResult = null;
-                final String matchAnyPersonDataPrefix = "p/" + '|' + "e/";
+                final String matchAnyPersonDataPrefix = PERSON_DATA_PREFIX_PHONE + '|' + PERSON_DATA_PREFIX_EMAIL;
                 final String[] splitArgs = commandArgs.trim().split(matchAnyPersonDataPrefix);
-                if (splitArgs.length == 3 // 3 arguments
+                if (splitArgs.length == PERSON_DATA_COUNT // 3 arguments
                         && !splitArgs[0].isEmpty() // non-empty arguments
                         && !splitArgs[1].isEmpty()
                         && !splitArgs[2].isEmpty()) {
-                    final String[] person1 = new String[3];
-                    final int indexOfPhonePrefix = commandArgs.indexOf("p/");
-                    final int indexOfEmailPrefix = commandArgs.indexOf("e/");// name is leading substring up to first data prefix symbol
+                    final String[] person1 = new String[PERSON_DATA_COUNT];
+                    final int indexOfPhonePrefix = commandArgs.indexOf(PERSON_DATA_PREFIX_PHONE);
+                    final int indexOfEmailPrefix = commandArgs.indexOf(PERSON_DATA_PREFIX_EMAIL);
+                    // name is leading substring up to first data prefix symbol
                     int indexOfFirstPrefix = Math.min(indexOfEmailPrefix, indexOfPhonePrefix);
-                    person1[0] = commandArgs.substring(0, indexOfFirstPrefix).trim();
+                    person1[PERSON_DATA_INDEX_NAME] = commandArgs.substring(0, indexOfFirstPrefix).trim();
                     String result;
-                    final int indexOfPhonePrefix1 = commandArgs.indexOf("p/");
-                    final int indexOfEmailPrefix1 = commandArgs.indexOf("e/");
-                    if (indexOfPhonePrefix1 > indexOfEmailPrefix1) {
-                        result = commandArgs.substring(indexOfPhonePrefix1, commandArgs.length()).trim().replace("p/", "");
+                    if (indexOfPhonePrefix > indexOfEmailPrefix) {
+                        result = commandArgs.substring(indexOfPhonePrefix, commandArgs.length()).trim()
+                                .replace(PERSON_DATA_PREFIX_PHONE, "");
                     } else {
-                        result = commandArgs.substring(indexOfPhonePrefix1, indexOfEmailPrefix1).trim().replace("p/", "");
+                        result = commandArgs.substring(indexOfPhonePrefix, indexOfEmailPrefix).trim()
+                                .replace(PERSON_DATA_PREFIX_PHONE, "");
                     }
-                    person1[1] = result;
+                    person1[PERSON_DATA_INDEX_PHONE] = result;
                     String result1;
-                    final int indexOfPhonePrefix2 = commandArgs.indexOf("p/");
-                    final int indexOfEmailPrefix2 = commandArgs.indexOf("e/");// email is last arg, target is from prefix to end of string
-                    if (indexOfEmailPrefix2 > indexOfPhonePrefix2) {
-                        result1 = commandArgs.substring(indexOfEmailPrefix2, commandArgs.length()).trim().replace("e/", "");
+                    // email is last arg, target is from prefix to end of string
+                    if (indexOfEmailPrefix > indexOfPhonePrefix) {
+                        result1 = commandArgs.substring(indexOfEmailPrefix, commandArgs.length()).trim()
+                                .replace(PERSON_DATA_PREFIX_EMAIL, "");
                     } else {
-                        result1 = commandArgs.substring(indexOfEmailPrefix2, indexOfPhonePrefix2).trim().replace("e/", "");
+                        result1 = commandArgs.substring(indexOfEmailPrefix, indexOfPhonePrefix).trim()
+                                .replace(PERSON_DATA_PREFIX_EMAIL, "");
                     }
-                    person1[2] = result1;
-                    decodeResult = !person1[0].isEmpty()
-                            && !person1[1].isEmpty()
-                            && !person1[2].isEmpty() && person1[2].contains("@") ? person1 : null;
+                    person1[PERSON_DATA_INDEX_EMAIL] = result1;
+                    decodeResult = !person1[PERSON_DATA_INDEX_NAME].isEmpty()
+                            && !person1[PERSON_DATA_INDEX_PHONE].isEmpty()
+                            && !person1[PERSON_DATA_INDEX_EMAIL].isEmpty()
+                            && person1[PERSON_DATA_INDEX_EMAIL].contains(EMAIL_REQUIRED_SYMBOL) ? person1 : null;
                 }
                 if (decodeResult == null) {
-                    feedback = String.format("Invalid command format: %1$s " + (System.lineSeparator() + "|| ")
-                            + "%2$s", "add", String.format("%1$s: %2$s", "add", "Adds a person to contacts.") + (System.lineSeparator() + "|| ")
-                            + String.format("\tParameters: %1$s", "NAME "
-                            + "p/" + "PHONE_NUMBER "
-                            + "e/" + "EMAIL") + (System.lineSeparator() + "|| ")
-                            + String.format("\tExample: %1$s", "add" + " John Doe p/98765432 e/johnd@gmail.com") + (System.lineSeparator() + "|| "));
+                    feedback = String.format(MESSAGE_INVALID_COMMAND_FORMAT, COMMAND_ADD_WORD,
+                            String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
+                            + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
+                            + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS);
                     break;
                 }
                 list[count] = decodeResult;
                 count++;
-                feedback = String.format("New person added: %1$s, Phone: %2$s, Email: %3$s",
-                        decodeResult[0], decodeResult[1], decodeResult[2]);
+                feedback = String.format(MESSAGE_PERSON_ADDED, decodeResult[PERSON_DATA_INDEX_NAME],
+                        decodeResult[PERSON_DATA_INDEX_PHONE], decodeResult[PERSON_DATA_INDEX_EMAIL]);
                 break;
-            case "list":
+            case COMMAND_LIST_WORD:
                 String[][] toBeDisplayed = list;
                 final StringBuilder messageAccumulator = new StringBuilder();
                 for (int i = 0; i < count; i++) {
                     final String[] person = toBeDisplayed[i];
                     final int displayIndex = i + 1;
-                    messageAccumulator.append('\t').append(String.format("%1$d. ", displayIndex))
-                            .append(String.format("%1$s  Phone Number: %2$s  Email: %3$s", person[0], person[1], person[2]))
-                            .append(System.lineSeparator()).append("|| ");
+                    messageAccumulator.append('\t').append(String.format(MESSAGE_DISPLAY_LIST_INDEX, displayIndex))
+                            .append(String.format(MESSAGE_DISPLAY_PERSON, person[PERSON_DATA_INDEX_NAME],
+                                    person[PERSON_DATA_INDEX_PHONE], person[PERSON_DATA_INDEX_EMAIL]))
+                            .append(LS);
                 }
                 String listAsString = messageAccumulator.toString();
-                for (String m1 : new String[]{listAsString}) {
-                    System.out.println("|| " + m1);
-                }
-                feedback = String.format("%1$d persons found!", count);
+                System.out.println(LINE_PREFIX + listAsString);
+                feedback = String.format(MESSAGE_PERSONS_FOUND, count);
                 break;
-            case "clear":
-                list = new String[100][3];
+            case COMMAND_CLEAR_WORD:
+                list = new String[MAX_PERSONS][PERSON_DATA_COUNT];
                 count = 0;
-                feedback = "Contacts have been cleared!";
+                feedback = MESSAGE_CONTACTS_CLEARED;
                 break;
-            case "help":
-                feedback = (String.format("%1$s: %2$s", "add", "Adds a person to contacts.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tParameters: %1$s", "NAME "
-                        + "p/" + "PHONE_NUMBER "
-                        + "e/" + "EMAIL") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "add" + " John Doe p/98765432 e/johnd@gmail.com") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "list", "Displays all persons as a list with index numbers.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "list") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "clear", "Clears all contacts.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "clear") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "exit", "Exits the program.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "exit")) + (System.lineSeparator() + "|| ") + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "help", "Shows program usage instructions.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "help"));
+            case COMMAND_HELP_WORD:
+                feedback = String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
+                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_LIST_WORD, COMMAND_LIST_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_LIST_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_CLEAR_WORD, COMMAND_CLEAR_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_CLEAR_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_EXIT_WORD, COMMAND_EXIT_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_EXIT_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_HELP_WORD, COMMAND_HELP_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE);
                 break;
-            case "exit":
-                for (String m1 : new String[]{"Exiting Contacts... Good bye!",
-                        "===================================================",
-                        "==================================================="}) {
-                    System.out.println("|| " + m1);
+            case COMMAND_EXIT_WORD:
+                for (String m1 : new String[]{MESSAGE_GOODBYE, DIVIDER, DIVIDER}) {
+                    System.out.println(LINE_PREFIX + m1);
                 }
                 System.exit(0);
                 // Fallthrough
             default:
-                feedback = String.format("Invalid command format: %1$s " + (System.lineSeparator() + "|| ")
-                        + "%2$s", commandType, (String.format("%1$s: %2$s", "add", "Adds a person to contacts.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tParameters: %1$s", "NAME "
-                        + "p/" + "PHONE_NUMBER "
-                        + "e/" + "EMAIL") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "add" + " John Doe p/98765432 e/johnd@gmail.com") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "find", "Finds all persons whose names contain any of the specified "
-                        + "keywords (case-sensitive) and displays them as a list with index numbers.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tParameters: %1$s", "KEYWORD [MORE_KEYWORDS]") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "find" + " alice bob charlie") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "list", "Displays all persons as a list with index numbers.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "list") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "clear", "Clears all contacts.") + (System.lineSeparator() + "|| ")
-                        + String.format("\tExample: %1$s", "clear") + (System.lineSeparator() + "|| ")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "exit", "Exits the program.")
-                        + String.format("\tExample: %1$s", "exit")) + (System.lineSeparator() + "|| ")
-                        + (String.format("%1$s: %2$s", "help", "Shows program usage instructions.")
-                        + String.format("\tExample: %1$s", "help")));
+                feedback = String.format(MESSAGE_INVALID_COMMAND_FORMAT, commandType,
+                        String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
+                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_FIND_WORD, COMMAND_FIND_DESC) + LS
+                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_FIND_PARAMETERS) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_FIND_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_LIST_WORD, COMMAND_LIST_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_LIST_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_CLEAR_WORD, COMMAND_CLEAR_DESC) + LS
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_CLEAR_EXAMPLE) + LS + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_EXIT_WORD, COMMAND_EXIT_DESC)
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_EXIT_EXAMPLE) + LS
+                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_HELP_WORD, COMMAND_HELP_DESC)
+                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE));
                 break;
             }
-            for (String m : new String[]{feedback, "==================================================="}) {
-                System.out.println("|| " + m);
+            for (String m : new String[]{feedback, DIVIDER}) {
+                System.out.println(LINE_PREFIX + m);
             }
         }
     }
