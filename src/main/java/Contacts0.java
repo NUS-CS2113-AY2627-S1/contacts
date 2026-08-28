@@ -1,5 +1,11 @@
 import java.util.Scanner;
 
+/**
+ * Contacts - a command line address book.
+ *
+ * Every method here is written at a single level of abstraction (SLAP): high level methods
+ * describe *what* happens by calling lower level methods that know *how* it happens.
+ */
 public class Contacts0 {
 
     /* ==================== Display formatting ==================== */
@@ -79,63 +85,119 @@ public class Contacts0 {
     private static final int MAX_PERSONS = 100;
     private static final Scanner SCANNER = new Scanner(System.in);
 
+    /** Contacts stored as an array of [name, phone, email]. */
+    private static String[][] contacts;
+    private static int contactCount;
+
     public static void main(String[] args) {
         showWelcomeMessage();
-        String[][] list = new String[MAX_PERSONS][PERSON_DATA_COUNT];
-        int count = 0;
+        clearContacts();
+        runCommandLoopUntilExitCommand();
+    }
+
+    /* ==================== Main command loop ==================== */
+
+    private static void runCommandLoopUntilExitCommand() {
         while (true) {
             String userCommand = getUserInput();
             echoUserCommand(userCommand);
-            String feedback;
-            final String[] split = userCommand.trim().split(WHITESPACE_REGEX, COMMAND_WORD_AND_ARGS_COUNT);
-            final String[] commandTypeAndParams =
-                    split.length == COMMAND_WORD_AND_ARGS_COUNT ? split : new String[]{split[COMMAND_INDEX_WORD], ""};
-            final String commandType = commandTypeAndParams[COMMAND_INDEX_WORD];
-            final String commandArgs = commandTypeAndParams[COMMAND_INDEX_ARGS];
-            switch (commandType) {
-            case COMMAND_ADD_WORD:
-                final String[] decodeResult = decodePersonFromString(commandArgs);
-                if (decodeResult == null) {
-                    feedback = getMessageForInvalidCommandInput(COMMAND_ADD_WORD, getUsageInfoForAddCommand());
-                    break;
-                }
-                list[count] = decodeResult;
-                count++;
-                feedback = getMessageForSuccessfulAddPerson(decodeResult);
-                break;
-            case COMMAND_LIST_WORD:
-                String[][] toBeDisplayed = list;
-                final StringBuilder messageAccumulator = new StringBuilder();
-                for (int i = 0; i < count; i++) {
-                    final String[] person = toBeDisplayed[i];
-                    final int displayIndex = i + 1;
-                    messageAccumulator.append('\t').append(String.format(MESSAGE_DISPLAY_LIST_INDEX, displayIndex))
-                            .append(String.format(MESSAGE_DISPLAY_PERSON, person[PERSON_DATA_INDEX_NAME],
-                                    person[PERSON_DATA_INDEX_PHONE], person[PERSON_DATA_INDEX_EMAIL]))
-                            .append(LS);
-                }
-                String listAsString = messageAccumulator.toString();
-                showToUser(listAsString);
-                feedback = String.format(MESSAGE_PERSONS_FOUND, count);
-                break;
-            case COMMAND_CLEAR_WORD:
-                list = new String[MAX_PERSONS][PERSON_DATA_COUNT];
-                count = 0;
-                feedback = MESSAGE_CONTACTS_CLEARED;
-                break;
-            case COMMAND_HELP_WORD:
-                feedback = getUsageInfoForAllCommands();
-                break;
-            case COMMAND_EXIT_WORD:
-                showToUser(MESSAGE_GOODBYE, DIVIDER, DIVIDER);
-                System.exit(0);
-                // Fallthrough
-            default:
-                feedback = getMessageForInvalidCommandInput(commandType, getUsageInfoForUnknownCommand());
-                break;
-            }
+            String feedback = executeCommand(userCommand);
             showResultToUser(feedback);
         }
+    }
+
+    /**
+     * Executes the given command and returns the feedback to show the user.
+     */
+    private static String executeCommand(String userCommand) {
+        final String[] commandWordAndArgs = splitCommandWordAndArgs(userCommand);
+        final String commandWord = commandWordAndArgs[COMMAND_INDEX_WORD];
+        final String commandArgs = commandWordAndArgs[COMMAND_INDEX_ARGS];
+        switch (commandWord) {
+        case COMMAND_ADD_WORD:
+            return executeAddPerson(commandArgs);
+        case COMMAND_LIST_WORD:
+            return executeListAllPersons();
+        case COMMAND_CLEAR_WORD:
+            return executeClearContacts();
+        case COMMAND_HELP_WORD:
+            return getUsageInfoForAllCommands();
+        case COMMAND_EXIT_WORD:
+            executeExitProgram();
+            // Fallthrough: executeExitProgram() never returns.
+        default:
+            return getMessageForInvalidCommandInput(commandWord, getUsageInfoForUnknownCommand());
+        }
+    }
+
+    /**
+     * Splits raw user input into the command word and its arguments,
+     * using an empty string for the arguments when none are given.
+     */
+    private static String[] splitCommandWordAndArgs(String userCommand) {
+        final String[] split = userCommand.trim().split(WHITESPACE_REGEX, COMMAND_WORD_AND_ARGS_COUNT);
+        if (split.length == COMMAND_WORD_AND_ARGS_COUNT) {
+            return split;
+        }
+        return new String[]{split[COMMAND_INDEX_WORD], ""};
+    }
+
+    /* ==================== Command implementations ==================== */
+
+    private static String executeAddPerson(String commandArgs) {
+        final String[] person = decodePersonFromString(commandArgs);
+        if (person == null) {
+            return getMessageForInvalidCommandInput(COMMAND_ADD_WORD, getUsageInfoForAddCommand());
+        }
+        addPersonToContacts(person);
+        return getMessageForSuccessfulAddPerson(person);
+    }
+
+    private static String executeListAllPersons() {
+        showToUser(getAllPersonsAsString());
+        return String.format(MESSAGE_PERSONS_FOUND, contactCount);
+    }
+
+    private static String executeClearContacts() {
+        clearContacts();
+        return MESSAGE_CONTACTS_CLEARED;
+    }
+
+    private static void executeExitProgram() {
+        showToUser(MESSAGE_GOODBYE, DIVIDER, DIVIDER);
+        System.exit(0);
+    }
+
+    /* ==================== Contacts storage ==================== */
+
+    private static void clearContacts() {
+        contacts = new String[MAX_PERSONS][PERSON_DATA_COUNT];
+        contactCount = 0;
+    }
+
+    private static void addPersonToContacts(String[] person) {
+        contacts[contactCount] = person;
+        contactCount++;
+    }
+
+    /** Renders all stored contacts as an indexed, printable list. */
+    private static String getAllPersonsAsString() {
+        final StringBuilder messageAccumulator = new StringBuilder();
+        for (int i = 0; i < contactCount; i++) {
+            final int displayIndex = i + 1;
+            messageAccumulator.append('\t')
+                    .append(String.format(MESSAGE_DISPLAY_LIST_INDEX, displayIndex))
+                    .append(getPersonAsString(contacts[i]))
+                    .append(LS);
+        }
+        return messageAccumulator.toString();
+    }
+
+    private static String getPersonAsString(String[] person) {
+        return String.format(MESSAGE_DISPLAY_PERSON,
+                person[PERSON_DATA_INDEX_NAME],
+                person[PERSON_DATA_INDEX_PHONE],
+                person[PERSON_DATA_INDEX_EMAIL]);
     }
 
     /* ==================== Person decoding ==================== */
