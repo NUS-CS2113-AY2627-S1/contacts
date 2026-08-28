@@ -145,7 +145,7 @@ public class Contacts1 {
 
     /*
      * NOTE : =============================================================
-     * The method header comment can be omitted if the method is trivial
+     * The method header comment can be omitted if the method is trivia l
      * and the header comment is going to be almost identical to the method
      * signature anyway.
      * ====================================================================
