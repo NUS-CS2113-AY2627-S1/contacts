@@ -132,10 +132,7 @@ public class Contacts0 {
                             && person1[PERSON_DATA_INDEX_EMAIL].contains(EMAIL_REQUIRED_SYMBOL) ? person1 : null;
                 }
                 if (decodeResult == null) {
-                    feedback = String.format(MESSAGE_INVALID_COMMAND_FORMAT, COMMAND_ADD_WORD,
-                            String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
-                            + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
-                            + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS);
+                    feedback = getMessageForInvalidCommandInput(COMMAND_ADD_WORD, getUsageInfoForAddCommand());
                     break;
                 }
                 list[count] = decodeResult;
@@ -164,38 +161,14 @@ public class Contacts0 {
                 feedback = MESSAGE_CONTACTS_CLEARED;
                 break;
             case COMMAND_HELP_WORD:
-                feedback = String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
-                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_LIST_WORD, COMMAND_LIST_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_LIST_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_CLEAR_WORD, COMMAND_CLEAR_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_CLEAR_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_EXIT_WORD, COMMAND_EXIT_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_EXIT_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_HELP_WORD, COMMAND_HELP_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE);
+                feedback = getUsageInfoForAllCommands();
                 break;
             case COMMAND_EXIT_WORD:
                 showToUser(MESSAGE_GOODBYE, DIVIDER, DIVIDER);
                 System.exit(0);
                 // Fallthrough
             default:
-                feedback = String.format(MESSAGE_INVALID_COMMAND_FORMAT, commandType,
-                        String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_ADD_WORD, COMMAND_ADD_DESC) + LS
-                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_ADD_PARAMETERS) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_ADD_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_FIND_WORD, COMMAND_FIND_DESC) + LS
-                        + String.format(MESSAGE_USAGE_PARAMETERS, COMMAND_FIND_PARAMETERS) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_FIND_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_LIST_WORD, COMMAND_LIST_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_LIST_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_CLEAR_WORD, COMMAND_CLEAR_DESC) + LS
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_CLEAR_EXAMPLE) + LS + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_EXIT_WORD, COMMAND_EXIT_DESC)
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_EXIT_EXAMPLE) + LS
-                        + String.format(MESSAGE_USAGE_DESCRIPTION, COMMAND_HELP_WORD, COMMAND_HELP_DESC)
-                        + String.format(MESSAGE_USAGE_EXAMPLE, COMMAND_HELP_EXAMPLE));
+                feedback = getMessageForInvalidCommandInput(commandType, getUsageInfoForUnknownCommand());
                 break;
             }
             showResultToUser(feedback);
@@ -235,5 +208,74 @@ public class Contacts0 {
         for (String message : messages) {
             System.out.println(LINE_PREFIX + message);
         }
+    }
+
+    /* ==================== Usage info ==================== */
+
+    private static String getMessageForInvalidCommandInput(String commandWord, String correctUsageInfo) {
+        return String.format(MESSAGE_INVALID_COMMAND_FORMAT, commandWord, correctUsageInfo);
+    }
+
+    /** Usage info shown by the help command. */
+    private static String getUsageInfoForAllCommands() {
+        return getUsageInfoForAddCommand() + LS
+                + getUsageInfoForListCommand() + LS
+                + getUsageInfoForClearCommand() + LS
+                + getUsageInfoForExitCommand() + LS + LS
+                + getUsageInfoForHelpCommand();
+    }
+
+    /**
+     * Usage info shown when an unknown command is entered. It also documents find, and squeezes
+     * the exit and help entries onto one line each, as the original program did.
+     */
+    private static String getUsageInfoForUnknownCommand() {
+        return getUsageInfoForAddCommand() + LS
+                + getUsageInfoForFindCommand() + LS
+                + getUsageInfoForListCommand() + LS
+                + getUsageInfoForClearCommand() + LS
+                + getCompactUsageInfoFor(COMMAND_EXIT_WORD, COMMAND_EXIT_DESC, COMMAND_EXIT_EXAMPLE) + LS
+                + getCompactUsageInfoFor(COMMAND_HELP_WORD, COMMAND_HELP_DESC, COMMAND_HELP_EXAMPLE);
+    }
+
+    private static String getUsageInfoForAddCommand() {
+        return getUsageInfoFor(COMMAND_ADD_WORD, COMMAND_ADD_DESC, COMMAND_ADD_PARAMETERS, COMMAND_ADD_EXAMPLE) + LS;
+    }
+
+    private static String getUsageInfoForFindCommand() {
+        return getUsageInfoFor(COMMAND_FIND_WORD, COMMAND_FIND_DESC, COMMAND_FIND_PARAMETERS, COMMAND_FIND_EXAMPLE) + LS;
+    }
+
+    private static String getUsageInfoForListCommand() {
+        return getUsageInfoFor(COMMAND_LIST_WORD, COMMAND_LIST_DESC, null, COMMAND_LIST_EXAMPLE) + LS;
+    }
+
+    private static String getUsageInfoForClearCommand() {
+        return getUsageInfoFor(COMMAND_CLEAR_WORD, COMMAND_CLEAR_DESC, null, COMMAND_CLEAR_EXAMPLE) + LS;
+    }
+
+    private static String getUsageInfoForExitCommand() {
+        return getUsageInfoFor(COMMAND_EXIT_WORD, COMMAND_EXIT_DESC, null, COMMAND_EXIT_EXAMPLE);
+    }
+
+    private static String getUsageInfoForHelpCommand() {
+        return getUsageInfoFor(COMMAND_HELP_WORD, COMMAND_HELP_DESC, null, COMMAND_HELP_EXAMPLE);
+    }
+
+    /** Builds a usage entry: description, optional parameters, then example, one per line. */
+    private static String getUsageInfoFor(String commandWord, String description, String parameters, String example) {
+        final StringBuilder usage = new StringBuilder();
+        usage.append(String.format(MESSAGE_USAGE_DESCRIPTION, commandWord, description)).append(LS);
+        if (parameters != null) {
+            usage.append(String.format(MESSAGE_USAGE_PARAMETERS, parameters)).append(LS);
+        }
+        usage.append(String.format(MESSAGE_USAGE_EXAMPLE, example));
+        return usage.toString();
+    }
+
+    /** Builds a usage entry with the description and example on the same line. */
+    private static String getCompactUsageInfoFor(String commandWord, String description, String example) {
+        return String.format(MESSAGE_USAGE_DESCRIPTION, commandWord, description)
+                + String.format(MESSAGE_USAGE_EXAMPLE, example);
     }
 }
