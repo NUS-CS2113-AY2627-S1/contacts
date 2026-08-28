@@ -147,7 +147,7 @@ public class Contacts0 {
     private static void showWelcomeMessage(String versionNumber) {
         System.out.println("|| ===================================================");
         System.out.println("|| ===================================================");
-        System.out.println("|| Contacts - Version 0.0");
+        System.out.println("|| Contacts - Version " + versionNumber);
         System.out.println("|| Welcome to Contacts!");
         System.out.println("|| ===================================================");
     }
