@@ -3,13 +3,17 @@ import java.util.Scanner;
 
 public class Contacts0 {
 
-    public static void main(String[] args) {
-        final Scanner SCANNER = new Scanner(System.in);
+    private static void printWelcomeScreen(){
         System.out.println("|| ===================================================");
         System.out.println("|| ===================================================");
         System.out.println("|| Contacts - Version 0.0");
         System.out.println("|| Welcome to Contacts!");
-        System.out.println("|| ===================================================");
+        System.out.println("|| ===================================================");     
+    }
+
+    public static void main(String[] args) {
+        final Scanner SCANNER = new Scanner(System.in);
+        printWelcomeScreen();
         String[][] list = new String[100][3];
         int count = 0;
         while (true) {
